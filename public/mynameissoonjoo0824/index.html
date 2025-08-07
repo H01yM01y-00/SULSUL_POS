@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>술술 한복상점 매출기록 프로그램</title>
+  <style>
+    body { font-family: '맑은 고딕', sans-serif; background: #f6f7fa; margin: 30px; }
+    h2 { margin-bottom: 20px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px;}
+    .top-menu { display: flex; gap: 12px;}
+    .btn { margin: 0 4px; padding: 10px 24px; border: none; border-radius: 8px; background: #3573ec; color: #fff; font-weight: bold; cursor: pointer; font-size: 1.08em;}
+    .btn:active { background: #195ac6; }
+    .btn-stock { background: #1293e5; color: #fff; }
+    .btn-stock:active { background: #0a62a4; }
+    .category-list { margin-bottom: 30px; }
+    .category-btn {
+      font-size: 1.25em; margin: 12px 16px 12px 0; padding: 24px 46px;
+      border: none; border-radius: 20px;
+      background: linear-gradient(90deg,#ffa640 50%,#e08700 100%);
+      color: #fff; font-weight: bold; cursor: pointer; box-shadow: 0 3px 12px #faa54035;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .category-btn:active { background: #ec8f00; transform: scale(1.04);}
+    .product-list { }
+    .product-item {
+      display: flex; align-items: center;
+      padding: 15px 18px; background: #fff; border-radius: 12px; margin-bottom: 18px;
+      box-shadow: 0 2px 8px #bbc3;
+      font-size:1.1em;
+      transition: box-shadow 0.13s;
+    }
+    .product-name { flex:2; font-weight:500; }
+    .product-price { flex:1; text-align:right; color:#3573ec; font-weight:600;}
+    .product-sell-btn {
+      flex: 0 0 auto; margin-left: 20px; padding:12px 32px;
+      background: #b6b7bc; color:#fff; font-size:1.05em; border:none;
+      border-radius:10px; font-weight:600; cursor:pointer;
+      transition: background 0.16s;
+    }
+    .product-sell-btn:active { background: #a0a2a7;}
+    /* 옵션(판매) 모달 */
+    #option-modal-bg { position:fixed; left:0; top:0; right:0; bottom:0; background:#0007; z-index:1001; display:none;}
+    #option-modal { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#fff; border-radius:18px; box-shadow:0 8px 50px #0006; z-index:1010; width:98%; max-width:420px; min-width:290px; padding:36px 24px 24px 24px; min-height:300px; display:none;}
+    #option-modal .opt-title { font-size:1.44em; font-weight:700; color:#1a233a; margin-bottom:6px;}
+    #option-modal .opt-price { font-size:1.17em; font-weight:600; margin-bottom:3px;}
+    #option-modal .opt-total { font-size:1em; color:#666; margin-bottom:12px;}
+    .color-selects { display:flex; gap:9px; margin-bottom:10px;}
+    .opt-color-btn {
+      border: none; border-radius:7px; color:#fff; font-size:1.09em;
+      font-weight:600; padding:13px 15px; min-width:62px; cursor:pointer;
+      background:#d93a3a; outline: 2px solid #fff3; transition: outline 0.11s, background 0.13s, box-shadow 0.15s;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+    }
+    .opt-color-btn.green { background:#249a4c;}
+    .opt-color-btn.yellow { background:#ecbe2d; color:#222;}
+    .opt-color-btn.selected { outline:3px solid #1a8dff; box-shadow:0 0 8px #2894fb91; z-index:5;}
+    .opt-color-btn[disabled] { background:#ececec !important; color:#aaa !important; cursor:not-allowed; }
+    .opt-color-qty { font-size:0.98em; font-weight:400; }
+    .pay-selects { display:flex; gap:10px; margin-bottom:7px;}
+    .pay-btn {
+      border:none; border-radius:7px; padding:13px 22px;
+      font-size:1.09em; font-weight:600; cursor:pointer; color:#222;
+      background:#ffd690; outline: 2px solid #ffeab7;
+      transition: outline 0.14s, background 0.13s, box-shadow 0.13s;
+    }
+    .pay-btn.selected { outline:3px solid #1a8dff; box-shadow:0 0 8px #2894fb91;}
+    .pay-btn[disabled] { background:#eee !important; color:#aaa !important; cursor:not-allowed;}
+    #option-modal .total-summary { margin:13px 0 14px 0; font-size:1.13em; font-weight:600;}
+    #option-modal-confirm-btn {
+      margin-top:11px; padding:16px 70px; background:#3573ec;
+      color:#fff; border:none; border-radius:12px; font-size:1.11em; font-weight:700; cursor:pointer; box-shadow:0 3px 14px #2221;
+      transition: background 0.14s; opacity:0.95;
+      width:100%;
+    }
+    #option-modal-confirm-btn:active { background:#195ac6;}
+    #option-modal-confirm-btn[disabled] { background:#eee !important; color:#aaa !important; cursor:not-allowed; opacity:0.62;}
+    #option-modal .close-btn { position:absolute; right:17px; top:12px; font-size:1.3em; color:#aaa; background:none; border:none; cursor:pointer; }
+    /* 재고설정(카테고리 구분, 전체화면/스크롤) */
+    #stock-setting-modal-bg { display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#0008;z-index:3000;}
+    #stock-setting-modal {
+      display:none; position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);
+      background:#fff;z-index:3100;min-width:340px;max-width:98vw;width:900px;
+      padding:24px 8px 17px 8px; border-radius:15px; box-shadow:0 3px 25px #4445;
+      max-height:93vh; overflow-y:auto;
+    }
+    #stock-setting-modal .section-title {
+      font-size:1.2em; font-weight:700; margin:20px 0 9px 0; padding:5px 0 4px 10px;
+      border-left:5px solid #a6caf5; background:#eaf6fd; color:#2562a1;
+    }
+    .stock-category-section { margin-bottom:18px; }
+    .stock-product-row { display:flex; gap:7px; align-items:center; margin-bottom:6px; padding:6px 8px; border-radius:6px;}
+    .stock-product-row input { font-size:1em; padding:4px 6px; border-radius:5px; border:1px solid #ccc;}
+    .stock-product-row .label { min-width:60px; color:#2e4474; }
+    .stock-product-row .name { flex:2; font-weight:600; }
+    .stock-product-row .price { width:74px; }
+    .stock-product-row .stock { width:45px; text-align:center;}
+    .stock-product-row .sold { width:45px; color:#888;}
+    .stock-product-row .sum { width:60px; font-weight:700;}
+    .stock-edit-btns { margin-bottom:13px; display:flex; gap:8px;}
+    .stock-add-btn { background:#28c6b0; color:#fff; padding:7px 20px; border:none; border-radius:7px; font-weight:700; font-size:1em;}
+    .stock-add-btn:active { background:#16a185; }
+    .stock-modify-btn { background:#faa23b; color:#fff; padding:7px 20px; border:none; border-radius:7px; font-weight:700; font-size:1em;}
+    .stock-modify-btn:active { background:#f58911;}
+    .stock-del-btn { background:#ff5555; color:#fff; border:none; border-radius:7px; padding:5px 9px; font-size:0.95em; margin-left:8px;}
+    .stock-del-btn:active { background:#a70000;}
+    /* 초기화(우측하단) */
+    #reset-btn-fixed {
+      position:fixed; right:42px; bottom:38px; z-index:2000;
+      background: #e33200; color: #fff; border-radius: 70px; font-size:1.27em; font-weight:800;
+      box-shadow:0 5px 20px #d0833b56; border:none; padding:23px 48px; cursor:pointer;
+      opacity:0.96; transition: background 0.13s;
+    }
+    #reset-btn-fixed:active { background: #b21c00;}
+    /* 실시간현황/엑셀(기존) */
+    #realtime-modal { display:none; position:fixed; top:50px; left:0; right:0; margin:auto; width:96%; max-width:900px; background:#fff; border-radius:12px; box-shadow:0 2px 14px #0005; padding:30px; z-index:1100; font-size:1.05em; max-height:85vh; overflow-y:auto;}
+    @media (max-width:1100px) { #stock-setting-modal { width:99vw; max-width:99vw;} }
+    @media (max-width:700px) {
+      .category-btn { font-size:1em; padding: 18px 23px;}
+      .product-item { font-size:0.98em; }
+      #option-modal { padding:18px 3px 14px 3px; min-width:90vw;}
+      #realtime-modal { padding: 8px; }
+      #reset-btn-fixed { right:8px; bottom:7px; padding:12px 21px; font-size:1.1em;}
+      #stock-setting-modal { padding:6px 1vw 3px 1vw;}
+      .stock-category-section { margin-bottom:10px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <h2>술술 한복상점 매출기록 프로그램</h2>
+    <div class="top-menu">
+      <button class="btn" onclick="showRealtime()">실시간 매출 현황</button>
+      <button class="btn" id="close-btn" onclick="closeDay()" style="background:#ce3e38;">마감 및 엑셀 저장</button>
+      <button class="btn btn-stock" onclick="showStockSetting()">재고설정</button>
+    </div>
+  </div>
+  <div id="category-list" class="category-list"></div>
+  <div id="product-list" class="product-list"></div>
+  <div id="summary"></div>
+
+  <!-- 옵션(판매) 모달 -->
+  <div id="option-modal-bg"></div>
+  <div id="option-modal">
+    <button class="close-btn" onclick="hideOptionModal()">✕</button>
+    <div class="opt-title" id="opt-title"></div>
+    <div class="opt-price" id="opt-price"></div>
+    <div class="opt-total" id="opt-total"></div>
+    <div class="color-selects" id="opt-colors"></div>
+    <div class="pay-selects" id="opt-pay"></div>
+    <div class="total-summary" id="opt-total-summary"></div>
+    <button id="option-modal-confirm-btn" disabled>확인</button>
+  </div>
+
+  <!-- 재고설정 모달 -->
+  <div id="stock-setting-modal-bg"></div>
+  <div id="stock-setting-modal"></div>
+
+  <div id="realtime-modal">
+    <span id="realtime-modal-close" onclick="hideRealtime()">✕</span>
+    <div id="realtime-contents"></div>
+  </div>
+ <div id="main-summary-bottom" style="font-size:2em; font-weight:900; color:#195ac6; text-align:center; margin:60px 0 18px 0;"></div>
+  <button id="reset-btn-fixed" onclick="resetAll()">초기화</button>
+
+  <script>
+  const COLORS = [
+  {name:'빨강', code:'빨강', btnClass:'opt-color-btn', style:'background:#d93a3a;'},
+  {name:'초록', code:'초록', btnClass:'opt-color-btn green', style:'background:#249a4c;'},
+  {name:'노랑', code:'노랑', btnClass:'opt-color-btn yellow', style:'background:#ecbe2d;color:#222;'}
+];
+const PAYMETHODS = [
+  {name:'현금', code:'현금'}, {name:'카드', code:'카드'}, {name:'계좌이체', code:'계좌이체'}
+];
+let allProducts = [];
+let currentCategory = null;
+let optionState = { idx:null, qtys:{빨강:0, 초록:0, 노랑:0}, pay:null };
+let optProduct = null;
+
+// ========== 메인화면 카테고리/상품 ==========
+async function fetchProducts() {
+  const res = await fetch('/api/products');
+  allProducts = await res.json();
+}
+function getCategories() {
+  // "술띠" -> "주문제작"으로 표기
+  return Array.from(new Set(allProducts.map(p => p.category === "술띠" ? "주문제작" : p.category)));
+}
+function renderCategories() {
+  const categories = getCategories();
+  document.getElementById('category-list').innerHTML =
+    categories.map(c =>
+      `<button class="category-btn" onclick="showCategory('${c}')">${c}</button>`
+    ).join('');
+  document.getElementById('product-list').innerHTML = '';
+}
+function showCategory(category) {
+  currentCategory = category;
+  let filtered = allProducts
+    .map((p, i) => ({ ...p, index: i }))
+    .filter(p => (category === "주문제작" ? p.category === "술띠" : p.category === category));
+  document.getElementById('category-list').innerHTML =
+    `<button class="btn" id="back-btn" onclick="backToCategories()">&larr; 카테고리로</button>
+     <span style="font-size:1.14em;font-weight:600;">${category}</span>`;
+  document.getElementById('product-list').innerHTML =
+    filtered.map((p) =>
+      `<div class="product-item">
+         <span class="product-name">${p.name}</span>
+         <span class="product-price">${p.price.toLocaleString()}원</span>
+         <button class="product-sell-btn" onclick="showOptionModal(${p.index})">판매</button>
+       </div>`
+    ).join('');
+}
+function backToCategories() {
+  currentCategory = null;
+  renderCategories();
+}
+
+// ========== 메인화면 매출 표시 ==========
+async function renderMainSummary() {
+  const res = await fetch('/api/summary');
+  const data = await res.json();
+  document.getElementById('main-summary').innerHTML =
+    `<span style="font-size:1.1em;">현재 총 판매수량</span> <span style="color:#d24c0d;">${data.totalCount}</span>개 /
+     <span style="font-size:1.1em;">총매출</span> <span style="color:#2e6cbe;">${data.totalSales.toLocaleString()}원</span>`;
+document.getElementById('main-summary-bottom').innerHTML =
+    `<span>총 판매 <span style="color:#d24c0d;">${data.totalCount}</span>개</span>
+     <span style="margin-left:32px;">총매출 <span style="color:#2e6cbe;">${data.totalSales.toLocaleString()}원</span></span>`;
+}
+
+// ========== 옵션(판매) 모달 ==========
+function getTotalStock(product) {
+  return Object.values(product.colors||{}).reduce((s, v)=>s+Number(v.stock||0),0);
+}
+function getColorStock(product, color) {
+  return (product.colors&&product.colors[color]&&product.colors[color].stock) || 0;
+}
+
+// 색상 선택별 수량 컨트롤
+function renderOptColors() {
+  let html = COLORS.map(c=>{
+    const stock = getColorStock(optProduct, c.code);
+    const selQty = optionState.qtys[c.code]||0;
+    return `<div style="display:inline-block;margin-right:9px;">
+      <button class="${c.btnClass}${selQty>0?' selected':''}"
+              style="${c.style||''};min-width:70px;"
+              onclick="addOptColor('${c.code}')" ${stock<=selQty?'disabled':''}>
+        ${c.name} <span style="font-size:0.97em;">(${stock-selQty}개)</span>
+      </button>
+      <button style="margin-left:2px;padding:6px 10px 5px 10px;font-size:1em;border-radius:6px;border:none;background:#eee;color:#222;font-weight:700;"
+        onclick="subOptColor('${c.code}')" ${selQty<=0?'disabled':''}>-</button>
+      <div style="margin-top:3px;text-align:center;color:#1b3796;font-weight:700;">${selQty}개</div>
+    </div>`;
+  }).join('');
+  document.getElementById('opt-colors').innerHTML = html;
+}
+function addOptColor(code) {
+  const maxStock = getColorStock(optProduct, code);
+  if (optionState.qtys[code] >= maxStock) return;
+  optionState.qtys[code]++;
+  renderOptColors();
+  renderOptTotalSummary();
+}
+function subOptColor(code) {
+  if (optionState.qtys[code] > 0) optionState.qtys[code]--;
+  renderOptColors();
+  renderOptTotalSummary();
+}
+function renderOptPay() {
+  let html = PAYMETHODS.map(p =>
+    `<button class="pay-btn${optionState.pay===p.code?' selected':''}"
+      onclick="selectOptPay('${p.code}')">${p.name}</button>`
+  ).join('');
+  document.getElementById('opt-pay').innerHTML = html;
+}
+function renderOptTotalSummary() {
+  // 총 수량/가격 계산
+  let qty = Object.values(optionState.qtys).reduce((a,b)=>a+b,0);
+  let price = optProduct.price;
+  let total = price * qty;
+  document.getElementById('opt-total-summary').textContent =
+    `총 상품수: ${qty}개 | 전체가격: ${total.toLocaleString()}원`;
+  // 조건 충족시 확인버튼 활성화
+  document.getElementById('option-modal-confirm-btn').disabled = !(qty>0 && optionState.pay);
+}
+function selectOptPay(code) {
+  optionState.pay = code;
+  renderOptPay();
+  renderOptTotalSummary();
+}
+function showOptionModal(idx) {
+  optProduct = allProducts[idx];
+  optionState = { idx, qtys: {빨강:0,초록:0,노랑:0}, pay: null };
+
+  document.getElementById('opt-title').textContent = optProduct.name;
+  document.getElementById('opt-title').style.fontSize = '1.44em';
+  document.getElementById('opt-price').textContent = optProduct.price.toLocaleString()+'원';
+  document.getElementById('opt-total').textContent = "전체 재고: " + getTotalStock(optProduct) + "개";
+
+  renderOptColors();
+  renderOptPay();
+  renderOptTotalSummary();
+
+  document.getElementById('option-modal-bg').style.display = 'block';
+  document.getElementById('option-modal').style.display = 'block';
+
+  // 확인버튼 이벤트
+  document.getElementById('option-modal-confirm-btn').onclick = async function() {
+    let tasks = [];
+    for(const color of COLORS.map(c=>c.code)) {
+      const cnt = optionState.qtys[color];
+      if(cnt>0) {
+        for(let i=0;i<cnt;i++) {
+          tasks.push(fetch('/api/sell', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({
+              index: optionState.idx,
+              color,
+              payMethod: optionState.pay
+            })
+          }));
+        }
+      }
+    }
+    if(tasks.length===0) return;
+    await Promise.all(tasks);
+
+    await fetchProducts();
+    hideOptionModal();
+    if (currentCategory) showCategory(currentCategory); else renderCategories();
+    renderMainSummary();
+  };
+}
+function hideOptionModal() {
+  document.getElementById('option-modal-bg').style.display = 'none';
+  document.getElementById('option-modal').style.display = 'none';
+}
+
+// ========== 실시간 매출 현황 ==========
+async function showRealtime() {
+  const res = await fetch('/api/summary');
+  const data = await res.json();
+  let html = `<h3>실시간 매출 현황</h3>
+    <div>총 판매수량: <b>${data.totalCount}</b>개 / 총매출: <b>${data.totalSales.toLocaleString()}원</b></div><hr>`;
+  html += data.summary.map(item =>
+    `<div style="margin-bottom:7px;">
+      <b>${item.name}</b> (${item.category}) - ${item.price.toLocaleString()}원<br>
+      ${Object.entries(item.colors).map(([color,v]) =>
+        `<span style="display:inline-block;width:65px;">${color} <b>${v.sold}</b>개</span>`
+      ).join('')}
+    </div>`
+  ).join('');
+  document.getElementById('realtime-contents').innerHTML = html;
+  document.getElementById('realtime-modal').style.display = 'block';
+}
+function hideRealtime() {
+  document.getElementById('realtime-modal').style.display = 'none';
+}
+
+// ========== 마감(엑셀 저장) ==========
+async function closeDay() {
+  if (!confirm('정말 마감하시겠습니까? 오늘 판매기록이 엑셀로 저장됩니다.')) return;
+  const res = await fetch('/api/close', {method:'POST'});
+  const data = await res.json();
+  if (data.success) {
+    alert('엑셀 저장이 완료되었습니다. 서버 폴더에서 확인 가능합니다.');
+  } else {
+    alert('엑셀 저장 실패: ' + data.message);
+  }
+}
+
+// ========== 재고설정 모달 이하 기존과 동일 ==========
+let stockTempProducts = [];
+let stockIsEditMode = false;
+function showStockSetting() {
+  stockTempProducts = JSON.parse(JSON.stringify(allProducts));
+  stockIsEditMode = false;
+  renderStockSetting();
+  document.getElementById('stock-setting-modal-bg').style.display = 'block';
+  document.getElementById('stock-setting-modal').style.display = 'block';
+}
+function hideStockSetting() {
+  document.getElementById('stock-setting-modal-bg').style.display = 'none';
+  document.getElementById('stock-setting-modal').style.display = 'none';
+}
+function renderStockSetting() {
+  const categories = Array.from(new Set(stockTempProducts.map(p=>p.category)));
+  let html = `<div class="stock-edit-btns">
+    <button class="stock-modify-btn" onclick="toggleStockEditMode()">${stockIsEditMode?'수정완료':'카테고리/상품 수정'}</button>
+    ${stockIsEditMode?'<button class="stock-add-btn" onclick="addStockRow()">항목 추가</button>':''}
+    <button class="stock-modify-btn" onclick="hideStockSetting()">닫기</button>
+    ${stockIsEditMode?'<button class="stock-add-btn" onclick="saveStockTable()">저장</button>':''}
+  </div>`;
+  categories.forEach(cat=>{
+    html += `<div class="stock-category-section">
+      <div class="section-title">${cat}</div>`;
+    stockTempProducts.forEach((p,i)=>{
+      if(p.category!==cat) return;
+      if(stockIsEditMode) {
+        html += `<div class="stock-product-row">
+          <input class="label" value="${p.category||''}" onchange="updateStockCell(${i},'category',this.value)" />
+          <input class="name" value="${p.name||''}" onchange="updateStockCell(${i},'name',this.value)" />
+          <input class="price" type="number" value="${p.price||0}" onchange="updateStockCell(${i},'price',this.value)" />
+          ${COLORS.map(c=>`<input class="stock" type="number" value="${p.colors[c.code]?.stock||0}" onchange="updateStockColor(${i},'${c.code}',this.value)" />`).join('')}
+          <span class="sum">판매:${sumSold(p)} 재고:${sumStock(p)}</span>
+          <button class="stock-del-btn" onclick="removeStockRow(${i})">삭제</button>
+        </div>`;
+      } else {
+        html += `<div class="stock-product-row" style="background:#f6fafd;">
+          <span class="label">${p.category}</span>
+          <span class="name">${p.name}</span>
+          <span class="price">${p.price.toLocaleString()}원</span>
+          ${COLORS.map(c=>`<span class="stock">${c.name} ${p.colors[c.code]?.stock||0}개</span>`).join('')}
+          <span class="sum">전체:${sumStock(p)} | 판매:${sumSold(p)}</span>
+        </div>`;
+      }
+    });
+    html += `</div>`;
+  });
+  document.getElementById('stock-setting-modal').innerHTML = html;
+}
+function toggleStockEditMode() {
+  stockIsEditMode = !stockIsEditMode;
+  renderStockSetting();
+}
+function addStockRow() {
+  stockTempProducts.push({
+    category: '', name: '', price: 0,
+    colors: {빨강:{stock:0,sold:0},초록:{stock:0,sold:0},노랑:{stock:0,sold:0}}
+  });
+  renderStockSetting();
+}
+function removeStockRow(idx) {
+  if (!confirm('정말 삭제하시겠습니까?')) return;
+  stockTempProducts.splice(idx,1);
+  renderStockSetting();
+}
+function updateStockCell(idx, key, val) {
+  stockTempProducts[idx][key] = key==='price'?Number(val):val;
+}
+function updateStockColor(idx, color, val) {
+  if (!stockTempProducts[idx].colors) stockTempProducts[idx].colors = {빨강:{stock:0,sold:0},초록:{stock:0,sold:0},노랑:{stock:0,sold:0}};
+  stockTempProducts[idx].colors[color].stock = Number(val);
+}
+function sumSold(p) {
+  return COLORS.reduce((s,c)=>s+(p.colors&&p.colors[c.code]?Number(p.colors[c.code].sold||0):0),0);
+}
+function sumStock(p) {
+  return COLORS.reduce((s,c)=>s+(p.colors&&p.colors[c.code]?Number(p.colors[c.code].stock||0):0),0);
+}
+async function saveStockTable() {
+  if (!confirm('저장하시겠습니까?')) return;
+  const res = await fetch('/api/update-products', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({products: stockTempProducts})
+  });
+  const result = await res.json();
+  if (result.success) {
+    alert('저장되었습니다.');
+    await fetchProducts();
+    hideStockSetting();
+    if (currentCategory) showCategory(currentCategory); else renderCategories();
+    renderMainSummary();
+  } else {
+    alert('저장 실패: '+result.message);
+  }
+}
+
+// ========== 초기화(확인 한 번 더) ==========
+async function resetAll() {
+  if (!confirm('정말 모든 기록 및 재고를 초기화하시겠습니까?')) return;
+  if (!confirm('정말로 모든 내용이 삭제됩니다. 계속하시겠습니까?')) return;
+  const res = await fetch('/api/reset', {method:'POST'});
+  const data = await res.json();
+  if (data.success) {
+    await fetchProducts();
+    backToCategories();
+    renderMainSummary();
+    alert('초기화 완료');
+  } else {
+    alert('초기화 실패');
+  }
+}
+
+// ========== 메인화면 요약 ==========
+function renderSummary() {
+  // 간단 요약 (향후 확장 가능, 필요시 표시)
+}
+
+// ==== 첫 로딩 ====
+(async ()=>{
+  await fetchProducts();
+  renderCategories();
+  await renderMainSummary();
+})();
+  </script>
+</body>
+</html>
